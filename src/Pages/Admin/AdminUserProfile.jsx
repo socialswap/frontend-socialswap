@@ -66,6 +66,7 @@ const AdminUserProfile = () => {
 
   const channels = userData.channels || [];
   const contactPhone = userData.contactNumber || userData.mobile || userData.sellerPhone;
+  const whatsappPhone = userData.whatsapp || contactPhone;
 
   return (
     <>
@@ -142,14 +143,17 @@ const AdminUserProfile = () => {
                           </a>
                           <span className="text-gray-300 dark:text-gray-600">•</span>
                           <a 
-                            href={`https://wa.me/${contactPhone.replace(/[^0-9]/g, '')}`} 
-                            target="_blank" 
+                            href={`https://wa.me/${whatsappPhone.replace(/[^0-9]/g, '')}`}
+                            target="_blank"
                             rel="noopener noreferrer"
                             className="text-xs text-emerald-600 dark:text-emerald-400 font-semibold hover:underline inline-flex items-center gap-1"
-                            title="Open WhatsApp"
+                            title={`Open WhatsApp ${whatsappPhone}`}
                           >
                             <MessageCircle size={12} /> WhatsApp
                           </a>
+                          {userData.whatsapp && userData.whatsapp !== contactPhone && (
+                            <span className="w-full text-[11px] text-gray-500 dark:text-gray-400">WhatsApp: {userData.whatsapp}</span>
+                          )}
                         </div>
                       ) : (
                         <span className="text-xs text-gray-400 italic">Not provided</span>

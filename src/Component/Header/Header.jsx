@@ -477,7 +477,7 @@ const Header = () => {
                   Login
                 </Link>
                 <Link
-                  to="/signup"
+                  to="/login"
                   className="text-sm font-bold tracking-wide px-5 py-2.5 rounded-full transition-all duration-300 hover:scale-105 shadow-md flex items-center gap-1 bg-btn-gradient text-white"
                 >
                   Sign up
@@ -677,7 +677,7 @@ const Header = () => {
                   Login
                 </Link>
                 <Link
-                  to="/signup"
+                  to="/login"
                   onClick={onClose}
                   className="w-full py-3 px-4 rounded-xl font-bold transition-all text-center shadow-lg"
                   style={{ 

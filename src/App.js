@@ -8,6 +8,8 @@ import { FaWhatsapp } from 'react-icons/fa';
 import Footer from './Component/Footer/Footer';
 
 const API_BASE = process.env.REACT_APP_API_BASE_URL || 'http://localhost:8090/api';
+// Loaded only when a signed-in user still has to add their number
+const ContactNumbersModal = React.lazy(() => import('./Component/ContactNumbers/ContactNumbersModal'));
 const VAPID_PUBLIC_KEY = process.env.REACT_APP_VAPID_PUBLIC_KEY;
 
 // ── helpers ────────────────────────────────────────────────────────────────
@@ -317,6 +319,38 @@ const AppContent = () => {
     // 'denied' → nothing we can do silently
   }, [location.pathname]);
 
+  // After login (which doesn't reload the page), ask once per sign-in for the
+  // user's mobile and WhatsApp numbers if their profile has none. Admins are not asked.
+  const [askContact, setAskContact] = React.useState(false);
+  const contactCheckToken = React.useRef(null);
+  React.useEffect(() => {
+    const token = localStorage.getItem('token');
+    if (!token) {
+      contactCheckToken.current = null;
+      setAskContact(false);
+      return;
+    }
+    if (location.pathname.startsWith('/login') || contactCheckToken.current === token) return;
+    contactCheckToken.current = token;
+    try {
+      if (sessionStorage.getItem('contactPromptSkipped') === token) return;
+    } catch (e) {}
+
+    fetch(`${API_BASE}/profile/contact`, { headers: { 'x-auth-token': token } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.success && data.role !== 'admin' && !data.mobile && localStorage.getItem('token') === token) {
+          setAskContact(true);
+        }
+      })
+      .catch(() => {});
+  }, [location.pathname]);
+
+  const skipContactPrompt = React.useCallback(() => {
+    try { sessionStorage.setItem('contactPromptSkipped', localStorage.getItem('token') || ''); } catch (e) {}
+    setAskContact(false);
+  }, []);
+
   const handleEnableClick = async () => {
     const perm = await Notification.requestPermission();
     console.log('[Push] Permission result:', perm);
@@ -339,6 +373,12 @@ const AppContent = () => {
       <div className="ambient-blob ambient-blob-1 hidden md:block fixed top-[-300px] left-[-300px] w-[1000px] h-[1000px] pointer-events-none z-0" />
       <div className="ambient-blob ambient-blob-2 hidden md:block fixed bottom-[-300px] right-[-300px] w-[1050px] h-[1050px] pointer-events-none z-0" />
       <div className="ambient-blob ambient-blob-3 hidden md:block fixed top-[10%] left-[15%] w-[950px] h-[950px] pointer-events-none z-0" />
+
+      {askContact && (
+        <React.Suspense fallback={null}>
+          <ContactNumbersModal onSaved={() => setAskContact(false)} onSkip={skipContactPrompt} />
+        </React.Suspense>
+      )}
 
       <div className="relative z-10">
         <Header />

@@ -1,6 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { Form, Input, Button, message, Divider } from 'antd';
-import { MailOutlined } from '@ant-design/icons';
+import React, { useCallback } from 'react';
+import { Button, message } from 'antd';
 import { useNavigate } from 'react-router-dom';
 import axiosInstance, { api } from '../../API/api';
 import { useGoogleLogin } from '@react-oauth/google';
@@ -9,11 +8,7 @@ import { loadSlim } from 'tsparticles-slim';
 import SEOHead from '../../Component/SEO/SEOHead';
 
 const Login = () => {
-  const [form] = Form.useForm();
   const navigate = useNavigate();
-  const [otpSent, setOtpSent] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [emailForOtp, setEmailForOtp] = useState('');
 
   // Check if Google OAuth is enabled - check inside component to ensure env var is loaded
   const googleClientId = process.env.REACT_APP_GOOGLE_CLIENT_ID || '';
@@ -101,67 +96,6 @@ const Login = () => {
       message.error('Google login is not configured. Please set REACT_APP_GOOGLE_CLIENT_ID in your .env file.');
     }
   };
-
-  const sendEmailOtp = async (email) => {
-    try {
-      setLoading(true);
-
-      const response = await axiosInstance.post(`${api}/auth/email/send-otp`, {
-        email
-      });
-
-      if (response.data.success) {
-        setEmailForOtp(email);
-        setOtpSent(true);
-        message.success('OTP sent successfully! Check your email for the verification code.');
-      } else {
-        message.error(response.data.message || 'Failed to send OTP.');
-      }
-    } catch (error) {
-      console.error('Error sending OTP:', error);
-      message.error(error.response?.data?.message || 'Failed to send OTP. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const verifyEmailOtp = async (email, otp) => {
-    try {
-      setLoading(true);
-      
-      const response = await axiosInstance.post(`${api}/auth/email/verify`, {
-        email,
-        otp
-      });
-
-      if (response.data.success) {
-        const { token, user: backendUser } = response.data;
-        handleLoginSuccess(token, backendUser);
-      } else {
-        message.error(response.data.message || 'Email login failed.');
-      }
-    } catch (error) {
-      console.error('Error verifying OTP:', error);
-      message.error(error.response?.data?.message || 'Invalid OTP. Please try again.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const onFinish = async (values) => {
-    const currentEmail = values.email?.toLowerCase();
-    if (!otpSent) {
-      await sendEmailOtp(currentEmail);
-    } else {
-      await verifyEmailOtp(currentEmail || emailForOtp, values.otp);
-    }
-  };
-
-  const handleChangeEmail = useCallback(() => {
-    setOtpSent(false);
-    setEmailForOtp('');
-    form.resetFields();
-  }, [form]);
 
   // Particles configuration
   const particlesInit = useCallback(async (engine) => {
@@ -273,90 +207,12 @@ const Login = () => {
       <div className="relative w-full max-w-[450px] bg-white dark:bg-[#171127] backdrop-blur-md rounded-[24px] p-10 sm:p-[50px_40px] z-10 border border-gray-100 dark:border-white/5 shadow-xl transition-all duration-300">
         <div className="text-center mb-8">
           <h1 className="font-sans font-bold text-center text-black dark:text-white text-4xl mb-[10px] tracking-[2px] drop-shadow-[0_2px_8px_rgba(0,0,0,0.1)] dark:drop-shadow-[0_2px_10px_rgba(124,58,237,0.4)] animate-text-glow">WELCOME BACK</h1>
-          <p className="font-sans text-center text-black/60 dark:text-[#C9C4DD] text-[0.95rem] mb-[40px] tracking-[1px]">Sign in to your account to continue</p>
+          <p className="font-sans text-center text-black/60 dark:text-[#C9C4DD] text-[0.95rem] mb-[40px] tracking-[1px]">Sign in or create your account with Google</p>
         </div>
 
-        {/* Email OTP Login Form */}
-        <Form
-          form={form}
-          name="emailLogin"
-          onFinish={onFinish}
-          layout="vertical"
-          size="large"
-        >
-          <Form.Item
-            name="email"
-            rules={[
-              { required: true, message: 'Please input your email!' },
-              { type: 'email', message: 'Please enter a valid email address.' }
-            ]}
-          >
-            <Input 
-              prefix={<MailOutlined />} 
-              placeholder="you@example.com"
-              className="!bg-[rgba(255,255,255,0.9)] dark:!bg-[rgba(13,7,28,0.95)] !border-2 !border-[rgba(0,0,0,0.15)] dark:!border-[rgba(124,58,237,0.35)] hover:!border-[rgba(0,0,0,0.3)] dark:hover:!border-[#8B5CF6] focus:!border-[rgba(0,0,0,0.5)] dark:focus:!border-[#8B5CF6] !rounded-[12px] !text-black dark:!text-white !p-[14px_16px] !text-[15px] transition-all duration-300 font-sans hover:shadow-[0_0_15px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_0_15px_rgba(124,58,237,0.25)] focus:shadow-[0_0_20px_rgba(0,0,0,0.15)] dark:focus:shadow-[0_0_20px_rgba(124,58,237,0.25)] hover:!bg-white dark:hover:!bg-[rgba(24,17,46,1)] focus:!bg-white dark:focus:!bg-[rgba(24,17,46,1)]"
-              disabled={otpSent}
-            />
-          </Form.Item>
-          {!otpSent ? (
-            <Form.Item>
-              <Button 
-                type="primary" 
-                htmlType="submit" 
-                loading={loading}
-                className="w-full h-[50px] !bg-black dark:!bg-gradient-to-r dark:from-[#7C3AED] dark:to-[#A855F7] !border-none !rounded-[12px] font-sans font-semibold text-[16px] tracking-[1px] !text-white cursor-pointer transition-all duration-300 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(124,58,237,0.3)]"
-              >
-                SEND OTP
-              </Button>
-            </Form.Item>
-          ) : (
-            <>
-              <Form.Item
-                name="otp"
-                rules={[
-                  { required: true, message: 'Please input the OTP!' },
-                  {
-                    pattern: /^\d{6}$/,
-                    message: 'OTP must be a 6-digit number.'
-                  }
-                ]}
-              >
-                <Input 
-                  placeholder="Enter 6-digit OTP"
-                  maxLength={6}
-                  className="!bg-[rgba(255,255,255,0.9)] dark:!bg-[rgba(13,7,28,0.95)] !border-2 !border-[rgba(0,0,0,0.15)] dark:!border-[rgba(124,58,237,0.35)] hover:!border-[rgba(0,0,0,0.3)] dark:hover:!border-[#8B5CF6] focus:!border-[rgba(0,0,0,0.5)] dark:focus:!border-[#8B5CF6] !rounded-[12px] !text-black dark:!text-white !p-[14px_16px] !text-[15px] transition-all duration-300 font-sans hover:shadow-[0_0_15px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_0_15px_rgba(124,58,237,0.25)] focus:shadow-[0_0_20px_rgba(0,0,0,0.15)] dark:focus:shadow-[0_0_20px_rgba(124,58,237,0.25)] hover:!bg-white dark:hover:!bg-[rgba(24,17,46,1)] focus:!bg-white dark:focus:!bg-[rgba(24,17,46,1)] text-center text-2xl tracking-widest"
-                />
-              </Form.Item>
-              <Form.Item>
-                <Button 
-                  type="primary" 
-                  htmlType="submit" 
-                  loading={loading}
-                  className="w-full h-[50px] !bg-black dark:!bg-gradient-to-r dark:from-[#7C3AED] dark:to-[#A855F7] !border-none !rounded-[12px] font-sans font-semibold text-[16px] tracking-[1px] !text-white cursor-pointer transition-all duration-300 hover:-translate-y-[2px] hover:shadow-[0_8px_20px_rgba(124,58,237,0.3)]"
-                >
-                  VERIFY OTP
-                </Button>
-              </Form.Item>
-              <Form.Item>
-                <Button 
-                  type="link" 
-                  onClick={handleChangeEmail}
-                  className="w-full font-sans font-medium text-black dark:text-[#D946EF] hover:text-black/70 dark:hover:text-[#E879F9] transition-all duration-300 text-center hover:drop-shadow-[0_1px_3px_rgba(0,0,0,0.2)]"
-                >
-                  Change Email
-                </Button>
-              </Form.Item>
-            </>
-          )}
-        </Form>
-        
         {isGoogleOAuthEnabled && (
           <>
-            <Divider className="!border-[rgba(0,0,0,0.1)] dark:!border-[rgba(124,58,237,0.2)] !my-[30px]">
-              <span className="text-[rgba(0,0,0,0.5)] dark:text-[#9C96B8] font-sans text-[14px]">Or continue with</span>
-            </Divider>
-            
-            <Button 
+            <Button
               onClick={handleGoogleLogin}
               className="w-full h-[50px] !bg-[rgba(255,255,255,0.9)] dark:!bg-[rgba(24,17,46,0.95)] !border-2 !border-[rgba(0,0,0,0.15)] dark:!border-[rgba(124,58,237,0.35)] !rounded-[12px] font-sans font-medium !text-[#1a1a2e] dark:!text-[#C9C4DD] transition-all duration-300 flex items-center justify-center gap-3 hover:!border-[rgba(0,0,0,0.3)] dark:hover:!border-[#8B5CF6] hover:!bg-white dark:hover:!bg-[rgba(13,7,28,1)] hover:shadow-[0_0_20px_rgba(0,0,0,0.1)] dark:hover:shadow-[0_0_20px_rgba(124,58,237,0.2)] hover:-translate-y-[2px]"
             >
@@ -382,7 +238,12 @@ const Login = () => {
             </Button>
           </>
         )}
-        
+        {!isGoogleOAuthEnabled && (
+          <p className="text-center text-sm text-red-500">
+            Sign-in is temporarily unavailable. Please try again later.
+          </p>
+        )}
+
         {/* <div className="futuristic-footer-border">
           <span className="futuristic-footer-text">Don't have an account? </span>
           <Link 
