@@ -47,6 +47,21 @@ const UserChat = () => {
   // Ask once for a number support can call; admins never get asked
   const me = thread?.participants?.find((p) => String(p?._id || p) === String(currentUserId));
   const needsPhone = Boolean(thread) && userRole !== 'admin' && !me?.mobile;
+
+  // The contact popup can save the number while this page is open
+  useEffect(() => {
+    const onContactUpdated = (e) => {
+      const { mobile, whatsapp } = e.detail || {};
+      setThread((prev) => prev && ({
+        ...prev,
+        participants: (prev.participants || []).map((p) =>
+          String(p?._id || p) === String(currentUserId) ? { ...p, mobile, whatsapp } : p
+        )
+      }));
+    };
+    window.addEventListener('profile:contact-updated', onContactUpdated);
+    return () => window.removeEventListener('profile:contact-updated', onContactUpdated);
+  }, [currentUserId]);
   const [paymentLoading, setPaymentLoading] = useState(false);
   const [activeMenuId, setActiveMenuId] = useState(null);
   const [activeEmojiId, setActiveEmojiId] = useState(null);

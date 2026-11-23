@@ -12,7 +12,6 @@ const CartPage = lazy(() => import('../Component/Cart/Cart'));
 const NotFoundPage = lazy(() => import('../Component/PageNotFound/PageNotFound'));
 const Login = lazy(() => import('../Pages/Seller/Login'));
 const GoogleOAuthWrapper = lazy(() => import('../Components/GoogleOAuthWrapper'));
-const Signup = lazy(() => import('../Pages/Seller/SignUp'));
 const ChannelList = lazy(() => import('../Pages/Channels/Channels'));
 const AdminDashboard = lazy(() => import('../Pages/Admin/AdminDashboard'));
 const UnauthorizedComponent = lazy(() => import('../Component/UnAuthorized/UnAuthorized'));
@@ -101,8 +100,9 @@ const Routes = () => {
     },
     { path: '/user/orders', element: <ProtectedRoute element={<ProfileLayout><Orders /></ProfileLayout>} isAuthRequired={true} /> },
     {
+      // Accounts are created through Google on /login; the old password signup had no way to log in
       path: '/signup',
-      element: <ProtectedRoute element={<Signup />} isGuestRequired={true} />
+      element: <Navigate to="/login" replace />
     },
     { path: '/channels', element: <ChannelList /> },
     { path: '/grow', element: <GrowYourChannel /> },

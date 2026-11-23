@@ -594,7 +594,8 @@ const AdminChat = ({ isEmbedded = false, prefillUserId = null }) => {
                   </span>
                 );
               }
-              const waDigits = mobile.replace(/\D/g, '');
+              const whatsappNumber = activeParticipant?.whatsapp || mobile;
+              const waDigits = whatsappNumber.replace(/\D/g, '');
               return (
                 <div className="flex items-center gap-2 shrink-0 ml-2">
                   <span className="hidden lg:inline text-xs text-white/90 font-medium">{mobile}</span>
@@ -611,7 +612,7 @@ const AdminChat = ({ isEmbedded = false, prefillUserId = null }) => {
                     href={`https://wa.me/${waDigits}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    title={`WhatsApp ${mobile}`}
+                    title={`WhatsApp ${whatsappNumber}`}
                     aria-label={`WhatsApp ${activeParticipant?.name || 'buyer'}`}
                     className="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#25D366] text-white hover:text-white shadow-sm hover:shadow transition-shadow"
                   >
